@@ -6,16 +6,16 @@ NH_Control NH;
 
 void basic_lick() {
   if (NH.RW_lick()) {
-    NH.RW_dispense();
-    Serial.println("RW");
+    // NH.RW_dispense();
+    // Serial.println("RW");
   }
   if (NH.LW_lick()) {
-    NH.LW_dispense();
-    Serial.println("LW");
+    // NH.LW_dispense();
+    // Serial.println("LW");
   }
   if (NH.FW_lick()) {
-    NH.FW_dispense();
-    Serial.println("FW");
+    // NH.FW_dispense();
+    // Serial.println("FW");
   }
 }
 
@@ -24,10 +24,12 @@ void setup() {
 
   // Setup NH device.
   NH.begin();
+  delay(100);
+
+  Serial.println("Starting...");
 }
 
 void loop() {
-  // Detect licks, dispense, and log.
   NH.run();
 
   basic_lick();
