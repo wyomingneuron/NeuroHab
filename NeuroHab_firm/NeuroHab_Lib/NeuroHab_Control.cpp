@@ -48,18 +48,19 @@ void NH_Control::begin(float lick_threshold) {
     // LICKPORT SETUP
     // Initialize lick sensors.
     S1.set_CS_Timeout_Millis(CS_timeoutmillis);
-    S1.set_CS_AutocaL_Millis(500);
+    S1.set_CS_AutocaL_Millis(0xFFFFFFFF);  // Library autocal off: baseline handled in run().
     S1.reset_CS_AutoCal();
 
     S2.set_CS_Timeout_Millis(CS_timeoutmillis);
-    S2.set_CS_AutocaL_Millis(500);
+    S2.set_CS_AutocaL_Millis(0xFFFFFFFF);  // Library autocal off: baseline handled in run().
     S2.reset_CS_AutoCal();
 
     S3.set_CS_Timeout_Millis(CS_timeoutmillis);
-    S3.set_CS_AutocaL_Millis(500);
+    S3.set_CS_AutocaL_Millis(0xFFFFFFFF);  // Library autocal off: baseline handled in run().
     S3.reset_CS_AutoCal();
 
     triggerThreshold = lick_threshold;
+    resetThreshold = triggerThreshold / 2;  // Re-arm hysteresis.
 
     // VALVE SETUP
     // Turn all valves off.
@@ -75,12 +76,14 @@ void NH_Control::begin(float lick_threshold) {
 
     // Final delay before start.
     initialization_start = millis();
+    initializing = true;
     while(millis() - initialization_start < initialization_delay) {
         canDetectPort1 = false;
         canDetectPort2 = false;
         canDetectPort3 = false;
         run();  // Fill buffers, etc and let system initialize.
     }
+    initializing = false;
 
     canDetectPort1 = true;
     canDetectPort2 = true;
@@ -178,6 +181,13 @@ void NH_Control::insertAtRight(int* buffer, int size, int newValue, long& runnin
     buffer[head] = newValue;     // overwrite it with the new value
     runningSum += newValue;      // add new value to sum
     head = (head + 1) % size;   // advance head, wrapping around
+}
+
+// Fill the whole buffer with one value (new baseline), used by the stuck-contact fallback.
+void NH_Control::resetBaseline(int* buffer, int size, int newValue, long& runningSum, int& head) {
+    for (int i = 0; i < size; i++) { buffer[i] = newValue; }
+    runningSum = (long)newValue * size;
+    head = 0;
 }
 
 // Function to print the array for debugging (using Serial)
@@ -348,24 +358,47 @@ bool NH_Control::RW_lick() {
         return false;
     }
 
-    // Detect a rising edge for the capacitance sensor.
-    if (canDetectPort1 == true && val1 > (base + triggerThreshold)) {
-        base_saved1 = base;
-        canDetectPort1 = false;
+    // Detect a rising edge: triggerSamples consecutive readings above threshold.
+    if (canDetectPort1 == true) {
+        if (val1 > (base + triggerThreshold)) {
+            highCount1++;
+            if (highCount1 >= triggerSamples) {
+                highCount1 = 0;
+                base_saved1 = base;
+                canDetectPort1 = false;
+                contactStart1 = millis();
+                lowSince1 = 0;
 
-        log_event("RW");
+                log_event("RW");
 
-        delay(lickportTimeout);
+                delay(lickportTimeout);
 
-        return true;
+                return true;
+            }
+        } else {
+            highCount1 = 0;
+        }
+        return false;
     }
 
-    // Detect a falling edge back to baseline.
-    if (canDetectPort1 == false && val1 <= (base_saved1 + resetThreshold)) {
-        base_saved1 = -1;
-        canDetectPort1 = true;
-
+    // Detect a falling edge: re-arm only after readings stay near baseline for rearmDelay ms.
+    if (val1 > 0 && val1 <= (base_saved1 + resetThreshold)) {
+        if (lowSince1 == 0) { lowSince1 = millis(); }
+        if (millis() - lowSince1 >= rearmDelay) {
+            base_saved1 = -1;
+            canDetectPort1 = true;
+            lowSince1 = 0;
+        }
         return false;
+    }
+    lowSince1 = 0;
+
+    // Stuck-contact fallback: adopt the current level as the new baseline. The port re-arms
+    // through the normal re-arm delay once readings settle at that level.
+    if (val1 > 0 && millis() - contactStart1 > stuckTimeout) {
+        resetBaseline(capBuffer1, capBufSize, val1, val1_running_sum, val1_head);
+        base_saved1 = val1;
+        contactStart1 = millis();
     }
 
     return false;
@@ -379,24 +412,47 @@ bool NH_Control::LW_lick() {
         return false;
     }
 
-    // Detect a rising edge for the capacitance sensor.
-    if (canDetectPort2 == true && val2 > (base + triggerThreshold)) {
-        base_saved2 = base;
-        canDetectPort2 = false;
+    // Detect a rising edge: triggerSamples consecutive readings above threshold.
+    if (canDetectPort2 == true) {
+        if (val2 > (base + triggerThreshold)) {
+            highCount2++;
+            if (highCount2 >= triggerSamples) {
+                highCount2 = 0;
+                base_saved2 = base;
+                canDetectPort2 = false;
+                contactStart2 = millis();
+                lowSince2 = 0;
 
-        log_event("LW");
+                log_event("LW");
 
-        delay(lickportTimeout);
+                delay(lickportTimeout);
 
-        return true;
+                return true;
+            }
+        } else {
+            highCount2 = 0;
+        }
+        return false;
     }
 
-    // Detect a falling edge back to baseline.
-    if (canDetectPort2 == false && val2 <= (base_saved2 + resetThreshold)) {
-        base_saved2 = -1;
-        canDetectPort2 = true;
-
+    // Detect a falling edge: re-arm only after readings stay near baseline for rearmDelay ms.
+    if (val2 > 0 && val2 <= (base_saved2 + resetThreshold)) {
+        if (lowSince2 == 0) { lowSince2 = millis(); }
+        if (millis() - lowSince2 >= rearmDelay) {
+            base_saved2 = -1;
+            canDetectPort2 = true;
+            lowSince2 = 0;
+        }
         return false;
+    }
+    lowSince2 = 0;
+
+    // Stuck-contact fallback: adopt the current level as the new baseline. The port re-arms
+    // through the normal re-arm delay once readings settle at that level.
+    if (val2 > 0 && millis() - contactStart2 > stuckTimeout) {
+        resetBaseline(capBuffer2, capBufSize, val2, val2_running_sum, val2_head);
+        base_saved2 = val2;
+        contactStart2 = millis();
     }
 
     return false;
@@ -410,24 +466,47 @@ bool NH_Control::FW_lick() {
         return false;
     }
 
-    // Detect a rising edge for the capacitance sensor.
-    if (canDetectPort3 == true && val3 > (base + triggerThreshold)) {
-        base_saved3 = base;
-        canDetectPort3 = false;
+    // Detect a rising edge: triggerSamples consecutive readings above threshold.
+    if (canDetectPort3 == true) {
+        if (val3 > (base + triggerThreshold)) {
+            highCount3++;
+            if (highCount3 >= triggerSamples) {
+                highCount3 = 0;
+                base_saved3 = base;
+                canDetectPort3 = false;
+                contactStart3 = millis();
+                lowSince3 = 0;
 
-        log_event("FW");
+                log_event("FW");
 
-        delay(lickportTimeout);
+                delay(lickportTimeout);
 
-        return true;
+                return true;
+            }
+        } else {
+            highCount3 = 0;
+        }
+        return false;
     }
 
-    // Detect a falling edge back to baseline.
-    if (canDetectPort3 == false && val3 <= (base_saved3 + resetThreshold)) {
-        base_saved3 = -1;
-        canDetectPort3 = true;
-
+    // Detect a falling edge: re-arm only after readings stay near baseline for rearmDelay ms.
+    if (val3 > 0 && val3 <= (base_saved3 + resetThreshold)) {
+        if (lowSince3 == 0) { lowSince3 = millis(); }
+        if (millis() - lowSince3 >= rearmDelay) {
+            base_saved3 = -1;
+            canDetectPort3 = true;
+            lowSince3 = 0;
+        }
         return false;
+    }
+    lowSince3 = 0;
+
+    // Stuck-contact fallback: adopt the current level as the new baseline. The port re-arms
+    // through the normal re-arm delay once readings settle at that level.
+    if (val3 > 0 && millis() - contactStart3 > stuckTimeout) {
+        resetBaseline(capBuffer3, capBufSize, val3, val3_running_sum, val3_head);
+        base_saved3 = val3;
+        contactStart3 = millis();
     }
 
     return false;
@@ -582,9 +661,10 @@ void NH_Control::run() {
     // latency_stamp1 = micros();  // remove
 
     // Update the capacitive sensor values.
-    val1 = S1.capacitiveSensor(samples);
-    val2 = S2.capacitiveSensor(samples);
-    val3 = S3.capacitiveSensor(samples);
+    // Raw readings (no library baseline); -2 means timeout.
+    val1 = S1.capacitiveSensorRaw(samples);
+    val2 = S2.capacitiveSensorRaw(samples);
+    val3 = S3.capacitiveSensorRaw(samples);
 
     // Serial.print(val1);
     // Serial.print(' ');
@@ -593,9 +673,40 @@ void NH_Control::run() {
     // Serial.print(val3);
     // Serial.println();
 
-    if (val1 > 0) { insertAtRight(capBuffer1, capBufSize, val1, val1_running_sum, val1_head); }
-    if (val2 > 0) { insertAtRight(capBuffer2, capBufSize, val2, val2_running_sum, val2_head); }
-    if (val3 > 0) { insertAtRight(capBuffer3, capBufSize, val3, val3_running_sum, val3_head); }
+    /*
+    static int mn1 = 32767, mx1 = -32768; static long s1 = 0; static int n1 = 0, t1 = 0;
+    static unsigned long lastPrint = 0;
+    if (val1 > 0) { s1 += val1; n1++; mn1 = min(mn1, val1); mx1 = max(mx1, val1); } else { t1++; }
+      if (millis() - lastPrint >= 250) {
+        Serial.print("R min "); Serial.print(n1 ? mn1 : -1);
+        Serial.print(" avg ");  Serial.print(n1 ? s1 / n1 : -1);
+        Serial.print(" max ");  Serial.print(n1 ? mx1 : -1);
+        Serial.print(" to ");   Serial.println(t1);
+        mn1 = 32767; mx1 = -32768; s1 = 0; n1 = 0; t1 = 0; lastPrint = millis();
+    }
+    // */
+
+    /*
+    static int mn2 = 32767, mx2 = -32768; static long s2 = 0; static int n2 = 0, t2 = 0;
+    static unsigned long lastPrint2 = 0;
+    if (val2 > 0) { s2 += val2; n2++; mn2 = min(mn2, val2); mx2 = max(mx2, val2); } else { t2++; }
+      if (millis() - lastPrint2 >= 250) {
+        Serial.print("L min "); Serial.print(n2 ? mn2 : -1);
+        Serial.print(" avg ");  Serial.print(n2 ? s2 / n2 : -1);
+        Serial.print(" max ");  Serial.print(n2 ? mx2 : -1);
+        Serial.print(" to ");   Serial.println(t2);
+        mn2 = 32767; mx2 = -32768; s2 = 0; n2 = 0; t2 = 0; lastPrint2 = millis();
+    }
+    // */
+
+    // Update each baseline only at rest (armed and below the trigger level), or while initializing.
+    float base1 = runningAverage(val1_running_sum, capBufSize);
+    float base2 = runningAverage(val2_running_sum, capBufSize);
+    float base3 = runningAverage(val3_running_sum, capBufSize);
+
+    if (val1 > 0 && (initializing || (canDetectPort1 && val1 <= base1 + triggerThreshold))) { insertAtRight(capBuffer1, capBufSize, val1, val1_running_sum, val1_head); }
+    if (val2 > 0 && (initializing || (canDetectPort2 && val2 <= base2 + triggerThreshold))) { insertAtRight(capBuffer2, capBufSize, val2, val2_running_sum, val2_head); }
+    if (val3 > 0 && (initializing || (canDetectPort3 && val3 <= base3 + triggerThreshold))) { insertAtRight(capBuffer3, capBufSize, val3, val3_running_sum, val3_head); }
 
     // Signal control for lickport dispense. (non-blocking)
     RW_control();
