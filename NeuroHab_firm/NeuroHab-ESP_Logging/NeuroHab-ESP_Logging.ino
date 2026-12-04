@@ -77,7 +77,7 @@ int clearMillis = 0;
 int clearTimeout = 10000;
 
 const int BATCH_WRITE_TIMEOUT_MICROS = 60000;  // << NEEDS TO BE GREATER THAN BOX_BNC_TIMEOUT_MICROS // The time required to elapse before buffers are switched if any buffer is not empty.
-const int BOX_BNC_TIMEOUT_MICROS = 40000;      // Default 40000 Should be about half of the .h PULSE_SEPAR_DELAY_MS << NEEDS TO BE LESS THAN BATCH_WRITE_TIMEOUT_MICROS and GREATER THAN BNC_TIMEOUT_MICROS // The pulse count timeout for NeuroHab events. If it takes longer than this to pulse
+const int BOX_BNC_TIMEOUT_MICROS = 8000;      // Default 40000 Should be about half of the .h PULSE_SEPAR_DELAY_MS << NEEDS TO BE LESS THAN BATCH_WRITE_TIMEOUT_MICROS and GREATER THAN BNC_TIMEOUT_MICROS // The pulse count timeout for NeuroHab events. If it takes longer than this to pulse
 const int BNC_TIMEOUT_MICROS = 1000;           // << NEEDS TO BE SMALL BUT GREATER THAN MIN_PULSE_TIME_MICROS // The pulse count timeout for non-NeuroHab external BNC events.
 const int MIN_PULSE_TIME_MICROS = 400;         // Error check value for how long a pulse must be to be considered a valid recordable pulse.
 
