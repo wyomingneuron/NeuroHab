@@ -1,0 +1,88 @@
+diff --git a/NeuroHab_firm/NeuroHab-ESP_Logging/NeuroHab-ESP_Logging.ino b/NeuroHab_firm/NeuroHab-ESP_Logging/NeuroHab-ESP_Logging.ino
+index 6892487..5021d6a 100644
+--- a/NeuroHab_firm/NeuroHab-ESP_Logging/NeuroHab-ESP_Logging.ino
++++ b/NeuroHab_firm/NeuroHab-ESP_Logging/NeuroHab-ESP_Logging.ino
+@@ -88,11 +88,11 @@ volatile uint64_t last_pulse_time = 0;
+ // BNC / TTL INPUT VARIABLES
+ // Define input pins (ensure they support interrupts)
+ const int pulsePins[] = { PININ_1, PININ_2, 27, 26, 25 };  // Example GPIO pins // PININ_1 and PININ_2 are one output BNC for all NeuroHAB-AI events.
+-const int numPins = 4;                                     // 4 provides for 3 channels of BNC IN recording, 3 for 2, 2 for 1, 1 for BOX only events.
++const int numPins = 1;                                     // BUFFER TUTORIAL: was 4. 4 provides for 3 channels of BNC IN recording, 3 for 2, 2 for 1, 1 for BOX only events.
+ 
+ // Incoming pulses and times are stored and managed by the following variables and buffers (2D arrays).
+-const int buffer_size = 90;           // << DEPENDING ON BUFFER DATA TYPES 100 WILL CRASH SYSTEM // how many pulses/times we can store before buffer overflow occurs.         Default 90 prior FED3 total event logging.
+-const int a_b_switch_count_max = 60;  // << NEEDS TO BE LESS THAN buffer_size - RECOMMEND 49%-80% // How many values we store for writing before triggering buffer switching. Default 60 prior FED3 total event logging.
++const int buffer_size = 270;          // BUFFER TUTORIAL: was 90 (numPins = 4). Keep (12 * numPins + 4) * buffer_size <= 4680 bytes. << DEPENDING ON BUFFER DATA TYPES 100 WILL CRASH SYSTEM (at numPins = 4) // how many pulses/times we can store before buffer overflow occurs.         Default 90 prior FED3 total event logging.
++const int a_b_switch_count_max = 180; // BUFFER TUTORIAL: was 60. Keep at about 2/3 of buffer_size. << NEEDS TO BE LESS THAN buffer_size - RECOMMEND 49%-80% // How many values we store for writing before triggering buffer switching. Default 60 prior FED3 total event logging.
+ volatile int a_b_switch_count = 0;    // Tracks buffer increments.
+ volatile bool a_b_switch = false;     // When false, using _A vars for storage, when true using _B for storage. This tells us which buffer is our active buffer.
+ 
+@@ -969,21 +969,21 @@ void checkForPulses() {
+       MRP_1 = recent_pulse_times_A[0][i];
+     }
+ 
+-    for (int i = 0; i < buffer_size; i++) {
++    for (int i = 0; numPins > 1 && i < buffer_size; i++) {  // BUFFER TUTORIAL: skip channels that are disabled
+       if (recent_pulse_times_A[1][i] == 0) {
+         break;
+       }
+       MRP_2 = recent_pulse_times_A[1][i];
+     }
+ 
+-    for (int i = 0; i < buffer_size; i++) {
++    for (int i = 0; numPins > 2 && i < buffer_size; i++) {  // BUFFER TUTORIAL: skip channels that are disabled
+       if (recent_pulse_times_A[2][i] == 0) {
+         break;
+       }
+       MRP_3 = recent_pulse_times_A[2][i];
+     }
+ 
+-    for (int i = 0; i < buffer_size; i++) {
++    for (int i = 0; numPins > 3 && i < buffer_size; i++) {  // BUFFER TUTORIAL: skip channels that are disabled
+       if (recent_pulse_times_A[3][i] == 0) {
+         break;
+       }
+@@ -999,21 +999,21 @@ void checkForPulses() {
+       MRP_1 = recent_pulse_times_B[0][i];
+     }
+ 
+-    for (int i = 0; i < buffer_size; i++) {
++    for (int i = 0; numPins > 1 && i < buffer_size; i++) {  // BUFFER TUTORIAL: skip channels that are disabled
+       if (recent_pulse_times_B[1][i] == 0) {
+         break;
+       }
+       MRP_2 = recent_pulse_times_B[1][i];
+     }
+ 
+-    for (int i = 0; i < buffer_size; i++) {
++    for (int i = 0; numPins > 2 && i < buffer_size; i++) {  // BUFFER TUTORIAL: skip channels that are disabled
+       if (recent_pulse_times_B[2][i] == 0) {
+         break;
+       }
+       MRP_3 = recent_pulse_times_B[2][i];
+     }
+ 
+-    for (int i = 0; i < buffer_size; i++) {
++    for (int i = 0; numPins > 3 && i < buffer_size; i++) {  // BUFFER TUTORIAL: skip channels that are disabled
+       if (recent_pulse_times_B[3][i] == 0) {
+         break;
+       }
+@@ -1256,15 +1256,15 @@ void checkForPulses() {
+       lcd.print(printCounts);
+     }
+ 
+-    if (local_pulseCounts[1][0] != 0) {  // if nothing to write don't write
++    if (numPins > 1 && local_pulseCounts[1][0] != 0) {  // if nothing to write don't write. BUFFER TUTORIAL: skip disabled channels
+       writeEntryBatch(BNC_2_filename, local_first_pulse_times_2D[1], "BNC1", local_pulseCounts[1]);
+     }
+ 
+-    if (local_pulseCounts[2][0] != 0) {  // if nothing to write don't write
++    if (numPins > 2 && local_pulseCounts[2][0] != 0) {  // if nothing to write don't write. BUFFER TUTORIAL: skip disabled channels
+       writeEntryBatch(BNC_3_filename, local_first_pulse_times_2D[2], "BNC2", local_pulseCounts[2]);
+     }
+ 
+-    if (local_pulseCounts[3][0] != 0) {  // if nothing to write don't write
++    if (numPins > 3 && local_pulseCounts[3][0] != 0) {  // if nothing to write don't write. BUFFER TUTORIAL: skip disabled channels
+       writeEntryBatch(BNC_4_filename, local_first_pulse_times_2D[3], "BNC3", local_pulseCounts[3]);
+     }
+   }

@@ -1,0 +1,73 @@
+diff --git a/NeuroHab_firm/NeuroHab-ESP_Logging/NeuroHab-ESP_Logging.ino b/NeuroHab_firm/NeuroHab-ESP_Logging/NeuroHab-ESP_Logging.ino
+index 6892487..4454df9 100644
+--- a/NeuroHab_firm/NeuroHab-ESP_Logging/NeuroHab-ESP_Logging.ino
++++ b/NeuroHab_firm/NeuroHab-ESP_Logging/NeuroHab-ESP_Logging.ino
+@@ -969,21 +969,21 @@ void checkForPulses() {
+       MRP_1 = recent_pulse_times_A[0][i];
+     }
+ 
+-    for (int i = 0; i < buffer_size; i++) {
++    for (int i = 0; numPins > 1 && i < buffer_size; i++) {  // BUFFER TUTORIAL: skip channels that are disabled
+       if (recent_pulse_times_A[1][i] == 0) {
+         break;
+       }
+       MRP_2 = recent_pulse_times_A[1][i];
+     }
+ 
+-    for (int i = 0; i < buffer_size; i++) {
++    for (int i = 0; numPins > 2 && i < buffer_size; i++) {  // BUFFER TUTORIAL: skip channels that are disabled
+       if (recent_pulse_times_A[2][i] == 0) {
+         break;
+       }
+       MRP_3 = recent_pulse_times_A[2][i];
+     }
+ 
+-    for (int i = 0; i < buffer_size; i++) {
++    for (int i = 0; numPins > 3 && i < buffer_size; i++) {  // BUFFER TUTORIAL: skip channels that are disabled
+       if (recent_pulse_times_A[3][i] == 0) {
+         break;
+       }
+@@ -999,21 +999,21 @@ void checkForPulses() {
+       MRP_1 = recent_pulse_times_B[0][i];
+     }
+ 
+-    for (int i = 0; i < buffer_size; i++) {
++    for (int i = 0; numPins > 1 && i < buffer_size; i++) {  // BUFFER TUTORIAL: skip channels that are disabled
+       if (recent_pulse_times_B[1][i] == 0) {
+         break;
+       }
+       MRP_2 = recent_pulse_times_B[1][i];
+     }
+ 
+-    for (int i = 0; i < buffer_size; i++) {
++    for (int i = 0; numPins > 2 && i < buffer_size; i++) {  // BUFFER TUTORIAL: skip channels that are disabled
+       if (recent_pulse_times_B[2][i] == 0) {
+         break;
+       }
+       MRP_3 = recent_pulse_times_B[2][i];
+     }
+ 
+-    for (int i = 0; i < buffer_size; i++) {
++    for (int i = 0; numPins > 3 && i < buffer_size; i++) {  // BUFFER TUTORIAL: skip channels that are disabled
+       if (recent_pulse_times_B[3][i] == 0) {
+         break;
+       }
+@@ -1256,15 +1256,15 @@ void checkForPulses() {
+       lcd.print(printCounts);
+     }
+ 
+-    if (local_pulseCounts[1][0] != 0) {  // if nothing to write don't write
++    if (numPins > 1 && local_pulseCounts[1][0] != 0) {  // if nothing to write don't write. BUFFER TUTORIAL: skip disabled channels
+       writeEntryBatch(BNC_2_filename, local_first_pulse_times_2D[1], "BNC1", local_pulseCounts[1]);
+     }
+ 
+-    if (local_pulseCounts[2][0] != 0) {  // if nothing to write don't write
++    if (numPins > 2 && local_pulseCounts[2][0] != 0) {  // if nothing to write don't write. BUFFER TUTORIAL: skip disabled channels
+       writeEntryBatch(BNC_3_filename, local_first_pulse_times_2D[2], "BNC2", local_pulseCounts[2]);
+     }
+ 
+-    if (local_pulseCounts[3][0] != 0) {  // if nothing to write don't write
++    if (numPins > 3 && local_pulseCounts[3][0] != 0) {  // if nothing to write don't write. BUFFER TUTORIAL: skip disabled channels
+       writeEntryBatch(BNC_4_filename, local_first_pulse_times_2D[3], "BNC3", local_pulseCounts[3]);
+     }
+   }

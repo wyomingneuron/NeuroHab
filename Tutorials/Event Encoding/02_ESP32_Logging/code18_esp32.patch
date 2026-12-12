@@ -1,0 +1,126 @@
+diff --git a/NeuroHab_firm/NeuroHab-ESP_Logging/NeuroHab-ESP_Logging.ino b/NeuroHab_firm/NeuroHab-ESP_Logging/NeuroHab-ESP_Logging.ino
+index 6892487..1dae98c 100644
+--- a/NeuroHab_firm/NeuroHab-ESP_Logging/NeuroHab-ESP_Logging.ino
++++ b/NeuroHab_firm/NeuroHab-ESP_Logging/NeuroHab-ESP_Logging.ino
+@@ -66,6 +66,7 @@ int LDD = 0;
+ int RIT = 0;
+ int LIT = 0;
+ int SPEC = 0;  // Special Event at 20
++int TRIAL = 0;  // TUTORIAL: Trial start at 18
+ 
+ // screen variables
+ int mousePos = 15;
+@@ -640,7 +641,7 @@ void writeHeader(String file_name) {
+   // Serial.println("Writing header to file...");
+   File file = SD.open(file_name, FILE_WRITE);
+ 
+-  file.println("date,time,millis,event,pulseCount,rightCount,leftCount,dispensedCount,retrievedCount,rightWaterCount,leftWaterCount,LEDCount,toneCount,frontWaterCount,waterDispensedCount,rightWD_QTY,leftWD_QTY,frontWD_QTY,totalWD_QTY,rightWithPelletCount,leftWithPelletCount,rightDuringDispenseCount,leftDuringDispenseCount,rightinTimeoutCount,leftinTimeoutCount,SpecialEventCount");
++  file.println("date,time,millis,event,pulseCount,rightCount,leftCount,dispensedCount,retrievedCount,rightWaterCount,leftWaterCount,LEDCount,toneCount,frontWaterCount,waterDispensedCount,rightWD_QTY,leftWD_QTY,frontWD_QTY,totalWD_QTY,rightWithPelletCount,leftWithPelletCount,rightDuringDispenseCount,leftDuringDispenseCount,rightinTimeoutCount,leftinTimeoutCount,SpecialEventCount,trialStartCount");
+ 
+   file.close();
+   // Serial.println("Complete.");
+@@ -713,6 +714,8 @@ void writeEntry(String file_name, uint64_t timestamp, const char* event, int pul
+   file.print(LIT);
+   file.print(",");
+   file.print(SPEC);
++  file.print(",");
++  file.print(TRIAL);  // TUTORIAL: trialStartCount column
+   file.println(",");
+ 
+   file.close();
+@@ -792,6 +795,8 @@ void writeEntryBatch(String file_name, uint64_t timestamps[buffer_size], const c
+     file.print(LIT);
+     file.print(",");
+     file.print(SPEC);
++    file.print(",");
++    file.print(TRIAL);  // TUTORIAL: trialStartCount column
+     file.println(",");
+   }
+ 
+@@ -877,6 +882,8 @@ void writeEntryBatch(String file_name, uint64_t timestamps[buffer_size], const c
+     file.print(LIT);
+     file.print(",");
+     file.print(SPEC);
++    file.print(",");
++    file.print(TRIAL);  // TUTORIAL: trialStartCount column
+     file.println(",");
+   }
+ 
+@@ -1245,6 +1252,14 @@ void checkForPulses() {
+           SPEC += 1;
+           events[i] = "SpecialEvent";
+         }
++
++        // TUTORIAL: code 18
++        else if (local_pulseCounts[0][i] == 18) {
++          printStr = "TRL ";  // 4 characters for the LCD
++          printCounts = 18;
++          TRIAL += 1;
++          events[i] = "TrialStart";
++        }
+       }
+ 
+       writeEntryBatch(BNC_1_filename, local_first_pulse_times_2D[0], events, local_pulseCounts[0]);
+diff --git a/NeuroHab_firm/NeuroHab_ESP_Logging_FP3002-MODIFIED/NeuroHab_ESP_Logging_FP3002-MODIFIED.ino b/NeuroHab_firm/NeuroHab_ESP_Logging_FP3002-MODIFIED/NeuroHab_ESP_Logging_FP3002-MODIFIED.ino
+index 4f4dae1..07640d7 100644
+--- a/NeuroHab_firm/NeuroHab_ESP_Logging_FP3002-MODIFIED/NeuroHab_ESP_Logging_FP3002-MODIFIED.ino
++++ b/NeuroHab_firm/NeuroHab_ESP_Logging_FP3002-MODIFIED/NeuroHab_ESP_Logging_FP3002-MODIFIED.ino
+@@ -66,6 +66,7 @@ int LDD = 0;
+ int RIT = 0;
+ int LIT = 0;
+ int SPEC = 0;  // Special Event at 20
++int TRIAL = 0;  // TUTORIAL: Trial start at 18
+ 
+ // screen variables
+ int mousePos = 15;
+@@ -643,7 +644,7 @@ void writeHeader(String file_name) {
+   // Serial.println("Writing header to file...");
+   File file = SD.open(file_name, FILE_WRITE);
+ 
+-  file.println("date,time,millis,event,pulseCount,rightCount,leftCount,dispensedCount,retrievedCount,rightWaterCount,leftWaterCount,LEDCount,toneCount,frontWaterCount,waterDispensedCount,rightWD_QTY,leftWD_QTY,frontWD_QTY,totalWD_QTY,rightWithPelletCount,leftWithPelletCount,rightDuringDispenseCount,leftDuringDispenseCount,rightinTimeoutCount,leftinTimeoutCount,SpecialEventCount");
++  file.println("date,time,millis,event,pulseCount,rightCount,leftCount,dispensedCount,retrievedCount,rightWaterCount,leftWaterCount,LEDCount,toneCount,frontWaterCount,waterDispensedCount,rightWD_QTY,leftWD_QTY,frontWD_QTY,totalWD_QTY,rightWithPelletCount,leftWithPelletCount,rightDuringDispenseCount,leftDuringDispenseCount,rightinTimeoutCount,leftinTimeoutCount,SpecialEventCount,trialStartCount");
+ 
+   file.close();
+   // Serial.println("Complete.");
+@@ -716,6 +717,8 @@ void writeEntry(String file_name, uint64_t timestamp, const char* event, int pul
+   file.print(LIT);
+   file.print(",");
+   file.print(SPEC);
++  file.print(",");
++  file.print(TRIAL);  // TUTORIAL: trialStartCount column
+   file.println(",");
+ 
+   file.close();
+@@ -795,6 +798,8 @@ void writeEntryBatch(String file_name, uint64_t timestamps[buffer_size], const c
+     file.print(LIT);
+     file.print(",");
+     file.print(SPEC);
++    file.print(",");
++    file.print(TRIAL);  // TUTORIAL: trialStartCount column
+     file.println(",");
+   }
+ 
+@@ -880,6 +885,8 @@ void writeEntryBatch(String file_name, uint64_t timestamps[buffer_size], const c
+     file.print(LIT);
+     file.print(",");
+     file.print(SPEC);
++    file.print(",");
++    file.print(TRIAL);  // TUTORIAL: trialStartCount column
+     file.println(",");
+   }
+ 
+@@ -1248,6 +1255,14 @@ void checkForPulses() {
+           SPEC += 1;
+           events[i] = "SpecialEvent";
+         }
++
++        // TUTORIAL: code 18
++        else if (local_pulseCounts[0][i] == 18) {
++          printStr = "TRL ";  // 4 characters for the LCD
++          printCounts = 18;
++          TRIAL += 1;
++          events[i] = "TrialStart";
++        }
+       }
+ 
+       writeEntryBatch(BNC_1_filename, local_first_pulse_times_2D[0], events, local_pulseCounts[0]);

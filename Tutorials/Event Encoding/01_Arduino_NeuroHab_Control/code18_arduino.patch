@@ -1,0 +1,24 @@
+diff --git a/NeuroHab_firm/NeuroHab_Lib/NeuroHab_Control.cpp b/NeuroHab_firm/NeuroHab_Lib/NeuroHab_Control.cpp
+index 954703d..2ae47e6 100644
+--- a/NeuroHab_firm/NeuroHab_Lib/NeuroHab_Control.cpp
++++ b/NeuroHab_firm/NeuroHab_Lib/NeuroHab_Control.cpp
+@@ -311,6 +311,7 @@ void NH_Control::log_event(const char* event) {
+     else if (strcmp(event, "LED") == 0)  { pulseCount = LED; }
+     else if (strcmp(event, "TONE") == 0)  { pulseCount = TONE; }
+     else if (strcmp(event, "SPEC") == 0)  { pulseCount = SPEC; }
++    else if (strcmp(event, "TRIAL") == 0) { pulseCount = TRIAL; }  // TUTORIAL: code 18
+     else if (strcmp(event, "RP") == 0)  { pulseCount = RP; }
+     else if (strcmp(event, "LP") == 0)  { pulseCount = LP; }
+ 
+diff --git a/NeuroHab_firm/NeuroHab_Lib/NeuroHab_Control.h b/NeuroHab_firm/NeuroHab_Lib/NeuroHab_Control.h
+index da3baf0..6baa002 100644
+--- a/NeuroHab_firm/NeuroHab_Lib/NeuroHab_Control.h
++++ b/NeuroHab_firm/NeuroHab_Lib/NeuroHab_Control.h
+@@ -148,6 +148,7 @@ class NH_Control {
+ 		const int FW = 9;
+ 		const int WD = 10;								// Encoding for water dispensed.
+ 		const int SPEC = 20;							// Encoding for special event (ESP logs pulseCount 20 as "SpecialEvent").
++		const int TRIAL = 18;							// TUTORIAL: Encoding for trial start (ESP logs pulseCount 18 as "TrialStart").
+ 		const int PULSE_SEPAR_DELAY_MS = 15;			// 60 Default The delay after pulsing to prevent overlap in pulses within the logger.
+ 		float lickTime = 130 - PULSE_SEPAR_DELAY_MS;	// How long the lickport valve is open before closing. Pulse delay to account for pulse time while valve is open.
+ 
